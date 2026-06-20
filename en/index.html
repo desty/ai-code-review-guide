@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="guide-version" content="2026.06">
+    <title>AI Code Review Guide</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+KR:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../common/base.css">
+    <link rel="stylesheet" href="../style.css">
+    <!-- Google Analytics (GA4) -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-4L031NBC3Z"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-4L031NBC3Z');
+    </script>
+</head>
+<body>
+    <div class="reading-progress" id="readingProgress"></div>
+
+    <nav class="nav" id="nav">
+        <div class="nav-inner">
+            <a href="#hero" class="nav-logo">
+                <span class="nav-logo-icon">R</span>
+                <span>AI Code Review</span>
+            </a>
+            <div class="nav-links" id="navLinks">
+                <a href="#why" class="nav-link">Why different</a>
+                <a href="#failures" class="nav-link">Failure modes</a>
+                <a href="#checklist" class="nav-link">6-layer checklist</a>
+                <a href="#mistakes" class="nav-link">Reviewer pitfalls</a>
+                <a href="#workflow" class="nav-link">Workflow</a>
+            </div>
+            <a href="../" class="lang-toggle" title="한국어로 보기">KO</a>
+            <button class="nav-toggle" id="navToggle" aria-label="Toggle menu">
+                <span></span><span></span><span></span>
+            </button>
+        </div>
+    </nav>
+
+    <section class="hero" id="hero">
+        <div class="hero-bg">
+            <div class="hero-grid"></div>
+            <div class="hero-glow hero-glow-1"></div>
+            <div class="hero-glow hero-glow-2"></div>
+        </div>
+        <div class="container hero-content">
+            <div class="hero-badge">2026 Practical Guide</div>
+            <h1 class="hero-title">
+                AI Code<br>
+                <span class="hero-gradient">Review Guide</span>
+            </h1>
+            <p class="hero-subtitle">
+                AI code needs more review time per line than human code<br>
+                It looks right but is subtly wrong — because its failure modes are different
+            </p>
+            <div class="hero-stats">
+                <div class="hero-stat">
+                    <span class="hero-stat-number">6</span>
+                    <span class="hero-stat-label">checklist layers</span>
+                </div>
+                <div class="hero-stat">
+                    <span class="hero-stat-number">10–15 min</span>
+                    <span class="hero-stat-label">structured review per PR</span>
+                </div>
+                <div class="hero-stat">
+                    <span class="hero-stat-number">5</span>
+                    <span class="hero-stat-label">reviewer pitfalls</span>
+                </div>
+            </div>
+            <div class="hero-actions">
+                <a href="#checklist" class="btn btn-primary">See the 6-layer checklist</a>
+                <a href="#why" class="btn btn-secondary">Why it's different</a>
+            </div>
+        </div>
+        <div class="hero-scroll"><div class="hero-scroll-line"></div></div>
+    </section>
+
+    <!-- ===== WHY ===== -->
+    <section class="section" id="why">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Why it's different</span>
+                <h2 class="section-title">Why AI code needs a different review</h2>
+                <p class="section-desc">Human mistakes and AI mistakes are different in kind</p>
+            </div>
+
+            <div class="evo-table-wrapper">
+                <table class="evo-table">
+                    <thead>
+                        <tr><th>Lens</th><th>Human-written code</th><th>AI-written code</th></tr>
+                    </thead>
+                    <tbody>
+                        <tr><td>Kind of mistake</td><td>Typos, simple bugs — usually visible</td><td class="evo-highlight">Plausible but subtly wrong — hard to spot</td></tr>
+                        <tr><td>Surface</td><td>Uneven (polished here, sloppy there)</td><td class="evo-highlight">Uniformly smooth → easy to let your guard down</td></tr>
+                        <tr><td>Weak spots</td><td>Vary by person</td><td class="evo-highlight">Consistently weak on error handling, retries, edge cases</td></tr>
+                        <tr><td>Review time</td><td>Fast per line</td><td class="evo-highlight"><em>Longer</em> per line — the faster the generation, the longer the verification</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="insight-box">
+                <strong>With AI code, "looking right" is the trap.</strong> The names are clean and the structure is fine, so it's easy to approve fast. But the model writes the happy path well and <strong>drops quality in the less glamorous places</strong> — error handlers, retries, boundary conditions. So reviewing AI code isn't about "does it read well," it's about "is the part you can't see correct." If generation got 10× faster, you have to spend proportionally more time verifying to stay in balance.
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FAILURE MODES ===== -->
+    <section class="section section-dark" id="failures">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Failure modes</span>
+                <h2 class="section-title">How AI code fails</h2>
+                <p class="section-desc">Knowing where it breaks tells you where to look</p>
+            </div>
+
+            <div class="dx-grid">
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">1</div><div><h3>Security — quietly vulnerable</h3><div class="dx-subtitle">OWASP patterns inside smooth code</div></div></div><div class="dx-body"><p class="dx-why">Studies report that a substantial share of AI-generated code contains OWASP Top-10-class vulnerabilities (over half in some languages), and that it carries <strong>far more privilege-escalation paths and architectural design flaws</strong> than human code (Apiiro 2025 and others). Always review input validation, auth, and secret handling separately. <span style="color:var(--text-muted);font-size:0.85em;">(figures are a snapshot at time of citation)</span></p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">2</div><div><h3>Edge cases — only the happy path shines</h3><div class="dx-subtitle">Perfect on the normal flow, thin on exceptions</div></div></div><div class="dx-body"><p class="dx-why">Null/empty inputs, concurrency, timeouts, partial failure. The model writes the "goes well" case first and either omits exception paths or fills them perfunctorily. This is the prime review target.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">3</div><div><h3>Requirements — builds something subtly different</h3><div class="dx-subtitle">A "close but not it" implementation</div></div></div><div class="dx-body"><p class="dx-why">It interprets the prompt plausibly and confidently implements behavior slightly different from what was asked. The cleaner the code, the easier this drift is to miss. Confirm "the thing that was asked for" first.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">4</div><div><h3>Test collusion — shared misunderstanding</h3><div class="dx-subtitle">When AI writes both code and tests</div></div></div><div class="dx-body"><p class="dx-why">When the model generates implementation and tests together, <strong>the two share the same wrong assumption</strong>, so green tests verify wrong behavior. "Tests pass" ≠ correct. You have to supplement with human-authored scenarios.</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== 6-LAYER CHECKLIST ===== -->
+    <section class="section" id="checklist">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Checklist</span>
+                <h2 class="section-title">The 6-layer review checklist</h2>
+                <p class="section-desc">Top to bottom — intent first, style last</p>
+            </div>
+
+            <div class="dx-grid">
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">1</div><div><h3>Requirements fidelity</h3><div class="dx-subtitle">Did it build what was asked?</div></div></div><div class="dx-body"><p class="dx-why">Cross-check against the spec/issue line by line. Is it "the thing," not "something similar"? Any missing requirements or behavior added on its own? Review this first and weight it most.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">2</div><div><h3>API & interface integrity</h3><div class="dx-subtitle">Did it break the contract?</div></div></div><div class="dx-body"><p class="dx-why">Function signatures, return types, error contracts, backward compatibility. Models often quietly alter an existing interface and break callers.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">3</div><div><h3>Security patterns</h3><div class="dx-subtitle">Input validation, auth, secrets</div></div></div><div class="dx-body"><p class="dx-why">Untrusted-input handling, authn/authz, secret/key exposure, injection. This is where AI code's most dangerous holes appear. Make it a separate pass.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">4</div><div><h3>Behavioral coverage</h3><div class="dx-subtitle">Edge cases and failure paths</div></div></div><div class="dx-body"><p class="dx-why">Are null/empty/boundary, concurrency, timeouts, and partial failure handled? Do the tests cover more than the happy path? The model's weakest area.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">5</div><div><h3>Test authenticity</h3><div class="dx-subtitle">Do the tests verify something real?</div></div></div><div class="dx-body"><p class="dx-why">Do the tests share the implementation's misunderstanding? Are the assertions substantive, or just filling the form? If in doubt, add one human-authored scenario.</p></div></div>
+                <div class="dx-card"><div class="dx-header"><div class="dx-number">6</div><div><h3>Readability & consistency</h3><div class="dx-subtitle">Does it read like the surrounding code?</div></div></div><div class="dx-body"><p class="dx-why">Last. Do naming and structure match team conventions; can a maintainer follow it? AI code usually passes here, so spend the least time on it.</p></div></div>
+            </div>
+
+            <div class="insight-box">
+                Order is the point — <strong>intent (1) → contract (2) → security (3) → behavior (4) → tests (5) → style (6).</strong> AI code almost always passes #6 (style), so this whole checklist is about not letting that fool you into skipping #1–5.
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== REVIEWER PITFALLS ===== -->
+    <section class="section section-dark" id="mistakes">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Pitfalls</span>
+                <h2 class="section-title">5 reviewer pitfalls</h2>
+                <p class="section-desc">Common human mistakes in front of AI code</p>
+            </div>
+
+            <div class="symptom-grid">
+                <div class="symptom-card">
+                    <div class="symptom-header"><div class="symptom-icon">!</div><h4>"It's clean, so it must be right"</h4></div>
+                    <p>Fooled by the smooth surface, you approve fast. Subtle errors hide inside clean code.</p>
+                    <div class="symptom-fix">→ Readability is not evidence of correctness. Start with intent, security, edges.</div>
+                </div>
+                <div class="symptom-card">
+                    <div class="symptom-header"><div class="symptom-icon">!</div><h4>"Tests pass, so we're done"</h4></div>
+                    <p>Relaxing because the AI-written tests are green. Code and tests may share the same misunderstanding.</p>
+                    <div class="symptom-fix">→ Doubt the tests' authenticity and supplement with human-authored scenarios.</div>
+                </div>
+                <div class="symptom-card">
+                    <div class="symptom-header"><div class="symptom-icon">!</div><h4>Skimming it like human code</h4></div>
+                    <p>Reviewing at the same speed. The failure modes differ; same effort means you miss them.</p>
+                    <div class="symptom-fix">→ Spend more time per line on AI code. As generation speeds up, scale up verification.</div>
+                </div>
+                <div class="symptom-card">
+                    <div class="symptom-header"><div class="symptom-icon">!</div><h4>Taking one giant PR whole</h4></div>
+                    <p>Trying to review a PR where the AI dumped thousands of lines at once — focus collapses.</p>
+                    <div class="symptom-fix">→ Generate and review in small units. Keep PRs reviewable in size.</div>
+                </div>
+                <div class="symptom-card">
+                    <div class="symptom-header"><div class="symptom-icon">!</div><h4>Leaving review to another AI alone</h4></div>
+                    <p>Trusting an AI review tool and skipping human review. They share the same kind of blind spot.</p>
+                    <div class="symptom-fix">→ Use AI review as a first filter; humans make the final call on security and requirements.</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== WORKFLOW ===== -->
+    <section class="section" id="workflow">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-label">Workflow</span>
+                <h2 class="section-title">A 10–15 min per-PR workflow</h2>
+                <p class="section-desc">Same order every time — structure makes it faster and misses less</p>
+            </div>
+
+            <div class="plan-timeline">
+                <div class="plan-week">
+                    <div class="plan-week-badge">1–2 min</div>
+                    <h4>Align on intent</h4>
+                    <p>Read the PR description and linked issue and pin down "what it was supposed to do." Set expectations before you look at the diff.</p>
+                </div>
+                <div class="plan-week">
+                    <div class="plan-week-badge">5–8 min</div>
+                    <h4>Read layers 1–4 closely</h4>
+                    <p>Check requirements, contract, security, and behavioral coverage in the diff. Hunt deliberately for edge cases and error paths.</p>
+                </div>
+                <div class="plan-week">
+                    <div class="plan-week-badge">2–3 min</div>
+                    <h4>Test authenticity + style</h4>
+                    <p>Check whether tests verify something real; if in doubt, request one added scenario. Style last, lightly.</p>
+                </div>
+                <div class="plan-week">
+                    <div class="plan-week-badge">Always</div>
+                    <h4>Keep it small</h4>
+                    <p>If a review runs past 15 minutes, the PR is too big. Push back so future work is generated and submitted in smaller units.</p>
+                </div>
+            </div>
+
+            <div class="insight-box">
+                <strong>Review is the most important verification gate in the "outer loop" of AI coding.</strong> The more you automate generation, the more the quality of this gate sets the ceiling on system quality. Bake the checklist into your team's PR template, and the blind spots stay consistent even as reviewers change.
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-main">
+                    <div class="footer-logo">
+                        <span class="nav-logo-icon">R</span>
+                        <span>AI Code Review Guide</span>
+                    </div>
+                    <p>With AI code, looking right is the trap. Don't ask "does it read well" — ask "is the part you can't see correct."</p>
+                </div>
+                <div class="footer-links">
+                    <h4>Related</h4>
+                    <ul>
+                        <li><a href="https://desty.github.io/dx-for-ax-guide/en/" target="_blank">DX for the AX Era Guide</a></li>
+                        <li><a href="https://desty.github.io/context-engineering-guide/en/" target="_blank">Context Engineering Guide</a></li>
+                        <li><a href="https://desty.github.io/en/blog/11-cognitive-debt-and-agentic-coding/" target="_blank">Blog: The warning lights of AI coding</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>References</h4>
+                    <ul>
+                        <li><a href="https://www.apiiro.com/blog/" target="_blank">Apiiro, AI-generated code security</a></li>
+                        <li><a href="https://docs.github.com/en/copilot/tutorials/review-ai-generated-code" target="_blank">GitHub, Reviewing AI-generated code</a></li>
+                    </ul>
+                </div>
+                <div class="footer-links">
+                    <h4>Links</h4>
+                    <ul>
+                        <li><a href="https://desty.github.io/blog/" target="_blank">Blog</a></li>
+                        <li><a href="https://www.linkedin.com/in/desty" target="_blank">LinkedIn</a></li>
+                    </ul>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>Built by <a href="https://desty.github.io/">desty</a>. Last updated: 2026-06-20.</p>
+                <span class="footer-version">v2026.06</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="../common/base.js"></script>
+</body>
+</html>
